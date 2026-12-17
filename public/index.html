@@ -1,0 +1,281 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Distributed E-Commerce Dashboard</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <div class="app-container">
+
+        <!-- SIDEBAR -->
+        <aside class="sidebar">
+            <div class="brand">
+                <div class="brand-icon">D</div>
+                <div>
+                    <h2>DistCommerce</h2>
+                    <span>Distributed System</span>
+                </div>
+            </div>
+
+            <div class="menu-label">MENU UTAMA</div>
+
+            <nav class="navigation">
+                <a href="#dashboard" class="nav-link active">
+                    <span>▦</span> Dashboard
+                </a>
+                <a href="#products" class="nav-link">
+                    <span>▣</span> Produk
+                </a>
+                <a href="#customers" class="nav-link">
+                    <span>♙</span> Pelanggan
+                </a>
+                <a href="#shards" class="nav-link">
+                    <span>◈</span> Monitoring Shard
+                </a>
+                <a href="#orders" class="nav-link">
+                    <span>＋</span> Buat Pesanan
+                </a>
+            </nav>
+
+            <div class="sidebar-bottom">
+                <div class="system-indicator"></div>
+                <div>
+                    <strong>System Online</strong>
+                    <small>PostgreSQL Cluster</small>
+                </div>
+            </div>
+        </aside>
+
+        <!-- MAIN CONTENT -->
+        <main class="main-content">
+
+            <!-- HEADER -->
+            <header class="topbar">
+                <div>
+                    <div class="breadcrumb">Overview / Dashboard</div>
+                    <h1>Dashboard</h1>
+                    <p>Monitoring aplikasi e-commerce terdistribusi.</p>
+                </div>
+
+                <button class="refresh-button" onclick="loadDashboard()">
+                    ↻ Refresh Data
+                </button>
+            </header>
+
+            <!-- DASHBOARD -->
+            <section id="dashboard">
+
+                <div class="section-heading">
+                    <div>
+                        <h2>Ringkasan Sistem</h2>
+                        <p>Informasi keseluruhan database terdistribusi.</p>
+                    </div>
+                    <span class="live-label">
+                        <span class="live-dot"></span> LIVE DATA
+                    </span>
+                </div>
+
+                <!-- STATISTICS -->
+                <div class="stats-grid">
+
+                    <div class="stat-card">
+                        <div class="stat-top">
+                            <span>Total Pelanggan</span>
+                            <div class="stat-icon purple">♙</div>
+                        </div>
+                        <h2 id="totalCustomers">-</h2>
+                        <small>Seluruh database shard</small>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-top">
+                            <span>Total Produk</span>
+                            <div class="stat-icon blue">▣</div>
+                        </div>
+                        <h2 id="totalProducts">-</h2>
+                        <small>Produk terdaftar</small>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-top">
+                            <span>Total Stok</span>
+                            <div class="stat-icon orange">▤</div>
+                        </div>
+                        <h2 id="totalStock">-</h2>
+                        <small>Persediaan seluruh produk</small>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-top">
+                            <span>Shard Aktif</span>
+                            <div class="stat-icon green">◈</div>
+                        </div>
+                        <h2 id="activeShards">-</h2>
+                        <small id="shardSummary">Memeriksa database...</small>
+                    </div>
+
+                </div>
+
+            </section>
+
+            <!-- SHARD MONITORING -->
+            <section id="shards" class="content-section">
+
+                <div class="section-heading">
+                    <div>
+                        <h2>Database Monitoring</h2>
+                        <p>Status koneksi masing-masing PostgreSQL shard.</p>
+                    </div>
+                </div>
+
+                <div class="shard-grid" id="shardList">
+                    <div class="shard-card">
+                        Memuat status database...
+                    </div>
+                </div>
+
+            </section>
+
+            <!-- PRODUCTS -->
+            <section id="products" class="content-section">
+
+                <div class="section-heading">
+                    <div>
+                        <h2>Daftar Produk</h2>
+                        <p>Data produk yang dikumpulkan dari seluruh shard.</p>
+                    </div>
+                    <span class="total-label" id="productTotal">0 Produk</span>
+                </div>
+
+                <div class="table-card">
+                    <div class="table-wrapper">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Nama Produk</th>
+                                    <th>Harga</th>
+                                    <th>Database Shard</th>
+                                </tr>
+                            </thead>
+                            <tbody id="productTable">
+                                <tr>
+                                    <td colspan="4">Memuat data produk...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </section>
+
+            <!-- CUSTOMERS -->
+            <section id="customers" class="content-section">
+
+                <div class="section-heading">
+                    <div>
+                        <h2>Daftar Pelanggan</h2>
+                        <p>Data pelanggan dari database terdistribusi.</p>
+                    </div>
+                    <span class="total-label" id="customerTotal">0 Pelanggan</span>
+                </div>
+
+                <div class="table-card">
+                    <div class="table-wrapper">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Nama Pelanggan</th>
+                                    <th>Email</th>
+                                    <th>Database Shard</th>
+                                </tr>
+                            </thead>
+                            <tbody id="customerTable">
+                                <tr>
+                                    <td colspan="4">Memuat data pelanggan...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </section>
+
+            <!-- ORDER FORM -->
+            <section id="orders" class="content-section">
+
+                <div class="section-heading">
+                    <div>
+                        <h2>Buat Pesanan</h2>
+                        <p>Simulasi transaksi lintas shard menggunakan Saga Pattern.</p>
+                    </div>
+                </div>
+
+                <div class="order-card">
+
+                    <form id="orderForm">
+
+                        <div class="form-group">
+                            <label for="customerId">ID Pelanggan</label>
+                            <input
+                                type="number"
+                                id="customerId"
+                                min="1"
+                                placeholder="Contoh: 1"
+                                required
+                            >
+                        </div>
+
+                        <div class="form-group">
+                            <label for="productId">ID Produk</label>
+                            <input
+                                type="number"
+                                id="productId"
+                                min="1"
+                                placeholder="Contoh: 2"
+                                required
+                            >
+                        </div>
+
+                        <div class="form-group">
+                            <label for="quantity">Jumlah Pesanan</label>
+                            <input
+                                type="number"
+                                id="quantity"
+                                min="1"
+                                placeholder="Contoh: 2"
+                                required
+                            >
+                        </div>
+
+                        <button type="submit" class="submit-button">
+                            Proses Pesanan →
+                        </button>
+
+                    </form>
+
+                    <div id="orderResult" class="order-result" hidden></div>
+
+                </div>
+
+            </section>
+
+            <!-- FOOTER -->
+            <footer class="footer">
+                <p>Distributed E-Commerce Database Project</p>
+                <p>Node.js · Express.js · PostgreSQL · Docker</p>
+            </footer>
+
+        </main>
+
+    </div>
+
+    <script src="app.js"></script>
+
+</body>
+</html>
