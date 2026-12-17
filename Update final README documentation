@@ -1,0 +1,251 @@
+# DistCommerce – Distributed E-Commerce
+
+Aplikasi web e-commerce sederhana yang menerapkan konsep **database terdistribusi** menggunakan Node.js, Express, PostgreSQL, dan Docker Compose. Data pelanggan, produk, dan persediaan dibagi ke dalam tiga database shard.
+
+## Fitur Utama
+
+- Dashboard untuk melihat ringkasan sistem.
+- Monitoring status koneksi tiga database shard.
+- Daftar produk dan pelanggan yang dikumpulkan dari beberapa shard.
+- Single-shard query berdasarkan ID pelanggan.
+- Scatter-gather query untuk mengambil data dari seluruh shard aktif.
+- Agregasi lintas shard melalui endpoint statistik.
+- Transaksi pemesanan lintas shard menggunakan pola **Saga**.
+- Penanganan kegagalan transaksi, termasuk pembatalan pesanan dan kompensasi stok.
+- Pengaturan jumlah shard aktif untuk pengujian konfigurasi 1, 2, atau 3 shard.
+
+## Teknologi
+
+- Node.js
+- Express.js
+- PostgreSQL 17
+- Docker dan Docker Compose
+- Autocannon untuk benchmark HTTP
+
+## Struktur Direktori
+
+```text
+distributed-ecommerce/
+├── benchmark/             # Hasil benchmark Autocannon
+├── database/
+│   ├── shard1/init.sql    # Inisialisasi database shard 1
+│   ├── shard2/init.sql    # Inisialisasi database shard 2
+│   └── shard3/init.sql    # Inisialisasi database shard 3
+├── docs/                  # Dokumentasi proyek
+├── presentation/          # Materi presentasi
+├── public/
+│   ├── index.html         # Halaman website
+│   ├── style.css          # Tampilan website
+│   └── app.js             # Logika frontend
+├── src/
+│   ├── config/database.js # Konfigurasi koneksi database
+│   └── server.js          # Server Express dan endpoint API
+├── docker-compose.yml
+├── package.json
+└── README.md
+```
+
+## Arsitektur dan Strategi Sharding
+
+Aplikasi menggunakan tiga instance PostgreSQL yang dijalankan sebagai service terpisah melalui Docker Compose:
+
+| Shard | Port host | Contoh data pelanggan | Contoh data produk |
+|---|---:|---|---|
+| shard1 | 5433 | ID 1, 4, 7 | ID 1, 4 |
+| shard2 | 5434 | ID 2, 5, 8 | ID 2, 5 |
+| shard3 | 5435 | ID 3, 6, 9 | ID 3, 6 |
+
+Strategi fragmentasi yang digunakan adalah **horizontal fragmentation** berdasarkan ID. Penentuan shard menggunakan pola modulo:
+
+```js
+const index = (Number(id) - 1) % 3;
+```
+
+Dengan demikian, ID 1, 4, 7 berada pada shard1; ID 2, 5, 8 pada shard2; dan ID 3, 6, 9 pada shard3.
+
+Tabel pelanggan, produk, dan persediaan dialokasikan ke shard sesuai aturan ID. Transaksi pesanan dapat melibatkan shard pelanggan dan shard produk yang berbeda. Desain ini digunakan untuk mendemonstrasikan query satu shard, scatter-gather, agregasi lintas shard, dan transaksi lintas shard.
+
+## Persyaratan
+
+Pastikan perangkat telah memiliki:
+
+- Docker Desktop atau Docker Engine dengan Docker Compose.
+- Node.js dan npm.
+- Terminal Linux/WSL atau terminal lain yang mendukung perintah proyek.
+
+## Cara Menjalankan Aplikasi
+
+### 1. Clone repository
+
+```bash
+git clone https://github.com/mfdlnsyuhada171717/distributed-ecommerce.git
+cd distributed-ecommerce
+```
+
+### 2. Jalankan database dengan Docker Compose
+
+```bash
+docker compose up -d
+```
+
+Periksa status container:
+
+```bash
+docker compose ps
+```
+
+Pastikan service `shard1`, `shard2`, dan `shard3` berjalan dan berstatus sehat sebelum menjalankan backend.
+
+### 3. Instal dependensi Node.js
+
+```bash
+npm install
+```
+
+### 4. Jalankan backend dengan tiga shard aktif
+
+```bash
+SHARD_COUNT=3 node src/server.js
+```
+
+Backend berjalan pada:
+
+```text
+http://localhost:3000
+```
+
+Buka alamat tersebut melalui browser untuk menggunakan dashboard DistCommerce.
+
+> Jika menggunakan Windows PowerShell, format environment variable berbeda. Pada WSL Ubuntu, gunakan perintah Linux di atas.
+
+## Konfigurasi Jumlah Shard
+
+Aplikasi mendukung pengujian dengan jumlah shard aktif yang berbeda melalui variabel `SHARD_COUNT`.
+
+Jalankan backend dengan satu shard:
+
+```bash
+SHARD_COUNT=1 node src/server.js
+```
+
+Jalankan backend dengan dua shard:
+
+```bash
+SHARD_COUNT=2 node src/server.js
+```
+
+Jalankan backend dengan tiga shard:
+
+```bash
+SHARD_COUNT=3 node src/server.js
+```
+
+Hentikan backend yang sedang berjalan dengan `Ctrl + C` sebelum mengganti konfigurasi, kemudian jalankan kembali menggunakan nilai `SHARD_COUNT` yang diinginkan.
+
+## Endpoint API
+
+| Method | Endpoint | Keterangan |
+|---|---|---|
+| GET | `/` | Menampilkan dashboard website |
+| GET | `/health` | Memeriksa status shard |
+| GET | `/stats` | Mengambil ringkasan/agregasi data lintas shard |
+| GET | `/customers/:id` | Mengambil pelanggan dari shard pemilik ID |
+| GET | `/customers` | Mengambil dan menggabungkan pelanggan dari shard aktif |
+| GET | `/products` | Mengambil dan menggabungkan produk dari shard aktif |
+| POST | `/orders` | Membuat pesanan dengan alur transaksi Saga |
+
+### Contoh pengujian endpoint
+
+```bash
+curl http://localhost:3000/health
+curl http://localhost:3000/stats
+curl http://localhost:3000/customers/7
+curl http://localhost:3000/customers
+curl http://localhost:3000/products
+```
+
+Pembuatan pesanan dapat dilakukan melalui formulir **Buat Pesanan** pada dashboard. Masukkan ID pelanggan, ID produk, dan jumlah pesanan, lalu tekan **Proses Pesanan**. Hasil transaksi akan menampilkan status pesanan, total harga, sisa stok, shard pelanggan, shard produk, dan status Saga.
+
+## Transaksi Lintas Shard – Saga
+
+Pemesanan dapat melibatkan data pelanggan dan produk yang berada pada shard berbeda. Aplikasi menggunakan pola Saga untuk mengelola rangkaian proses tersebut.
+
+Secara umum, prosesnya adalah:
+
+1. Memvalidasi pelanggan dan produk pada shard masing-masing.
+2. Membuat catatan pesanan dengan status awal.
+3. Mengurangi stok secara bersyarat agar stok tidak menjadi negatif.
+4. Jika seluruh langkah berhasil, pesanan dikonfirmasi.
+5. Jika proses gagal setelah stok berhasil dicadangkan, aplikasi menjalankan kompensasi untuk mengembalikan stok dan membatalkan pesanan.
+
+Contoh pengujian kegagalan adalah memasukkan jumlah pesanan melebihi stok. Sistem seharusnya menolak transaksi dan menampilkan pesan bahwa stok tidak mencukupi.
+
+## Pengujian Kegagalan Node
+
+Contoh menghentikan shard2:
+
+```bash
+docker stop ecommerce-shard2
+```
+
+Periksa status shard:
+
+```bash
+curl http://localhost:3000/health
+```
+
+Jalankan kembali shard2:
+
+```bash
+docker start ecommerce-shard2
+```
+
+Periksa kembali endpoint `/health` untuk memastikan shard telah pulih. Nama container di atas mengikuti konfigurasi proyek ini.
+
+## Benchmark dengan Autocannon
+
+Benchmark dilakukan dengan 20 koneksi selama 15 detik untuk setiap endpoint dan konfigurasi shard.
+
+Jalankan backend pada konfigurasi yang ingin diuji, kemudian pada terminal lain jalankan:
+
+```bash
+npx autocannon -c 20 -d 15 http://localhost:3000/customers/7
+npx autocannon -c 20 -d 15 http://localhost:3000/customers
+npx autocannon -c 20 -d 15 http://localhost:3000/products
+```
+
+Ulangi pengujian untuk `SHARD_COUNT=1`, `SHARD_COUNT=2`, dan `SHARD_COUNT=3`. Catat metrik berikut dari setiap hasil:
+
+- **Requests/sec**: jumlah permintaan yang dapat dilayani per detik.
+- **Average latency**: rata-rata waktu respons.
+- **P99 latency**: batas latensi yang mencakup 99% permintaan.
+
+Simpan hasil pengujian pada direktori `benchmark/`. Perbandingan perlu mempertimbangkan bahwa jumlah data yang dikembalikan oleh endpoint scatter-gather dapat berbeda ketika jumlah shard aktif berubah.
+
+## Analisis CAP dan PACELC
+
+Perilaku sistem bergantung pada fitur yang digunakan:
+
+- **Single-shard query** membutuhkan shard pemilik data. Jika shard tersebut tidak tersedia, permintaan terhadap data itu tidak dapat dipenuhi.
+- **Scatter-gather** menghubungi seluruh shard aktif untuk mengumpulkan data. Kegagalan salah satu shard dapat membuat hasil lengkap tidak tersedia, bergantung pada penanganan error endpoint.
+- **Agregasi lintas shard** menggabungkan hasil dari beberapa database sehingga membutuhkan koordinasi dan waktu respons tambahan.
+- **Transaksi Saga** menggunakan langkah kompensasi untuk menangani kegagalan proses lintas shard. Saga memberikan konsistensi eventual, bukan transaksi atomik global seperti 2PC.
+
+Dalam kondisi normal, pengumpulan hasil dari beberapa shard dapat menambah latensi dibanding query satu shard. Analisis CAP/PACELC dalam laporan perlu dibaca sesuai perilaku implementasi aplikasi dan hasil pengujian, bukan dianggap sebagai jaminan konsensus atau toleransi partisi penuh.
+
+## Hasil Pengujian
+
+Hasil benchmark, pengujian transaksi, dan pengujian kegagalan node dicatat dalam laporan proyek serta file pada direktori `benchmark/`. Gunakan hasil aktual dari pengujian saat menyusun laporan akhir.
+
+## Repository
+
+GitHub: https://github.com/mfdlnsyuhada171717/distributed-ecommerce
+
+## Catatan Keamanan
+
+Konfigurasi pengembangan proyek saat ini menggunakan kredensial database yang ditulis langsung pada konfigurasi Docker Compose dan backend. **Jangan gunakan kredensial tersebut untuk deployment publik atau produksi.** Sebelum membagikan repository secara luas, pindahkan kredensial ke environment variable melalui file `.env`, pastikan `.env` masuk ke `.gitignore`, dan ganti kredensial yang pernah terunggah ke repository. Jangan mencantumkan password atau token asli di README.
+
+## Penulis
+
+Proyek tugas aplikasi web berbasis database terdistribusi – DistCommerce.
+
